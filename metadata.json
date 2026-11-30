@@ -1,0 +1,6 @@
+{
+  "name": "SpendSense",
+  "description": "Student expense awareness app with manual logging, realistic sample datasets, smart spending insights, and CSV export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

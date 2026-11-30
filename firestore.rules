@@ -1,0 +1,480 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() == 8 && code.matches('^[A-Z0-9]{8}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidCurrency(code) {
+      return code in ['INR', 'USD', 'EUR'];
+    }
+
+    function isValidLivingArrangement(val) {
+      return val in ['HOSTEL_STUDENT', 'DAY_SCHOLAR', 'PG_SHARED_FLAT'];
+    }
+
+    function isValidAvatarAccent(val) {
+      return val in ['CRIMSON', 'ROSE', 'AMBER', 'VIOLET', 'CYAN', 'EMERALD'];
+    }
+
+    function isValidCategory(val) {
+      return val in [
+        'FOOD_SNACKS',
+        'TRANSPORT',
+        'ACADEMICS_BOOKS',
+        'SUBSCRIPTIONS_DIGITAL',
+        'ENTERTAINMENT',
+        'MISC',
+        'OTHER_CUSTOM'
+      ];
+    }
+
+    function isValidCustomCategory(category, customName) {
+      return (category != 'OTHER_CUSTOM' && customName is string && customName.size() <= 40) ||
+             (category == 'OTHER_CUSTOM' && customName is string && customName.size() >= 1 && customName.size() <= 40 && customName.matches('.*\\S.*'));
+    }
+
+    function isValidPaymentMode(val) {
+      return val in ['UPI', 'CASH', 'CARD', 'OTHER'];
+    }
+
+    function isValidTransactionStatus(val) {
+      return val in ['SUCCESS', 'PENDING', 'FAILED'];
+    }
+
+    function isValidMimeType(val) {
+      return val in ['image/jpeg', 'image/png', 'application/pdf'];
+    }
+
+    function isValidFileExtension(val) {
+      return val in ['jpg', 'jpeg', 'png', 'pdf'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() <= 80 &&
+             data.collegeName is string && data.collegeName.size() <= 100 &&
+             isValidLivingArrangement(data.livingArrangement) &&
+             data.monthlyAllowance is number && data.monthlyAllowance >= 0 && data.monthlyAllowance <= 100000000 &&
+             isValidCurrency(data.allowanceCurrencyCode) &&
+             data.microSpendThreshold is number && data.microSpendThreshold > 0 && data.microSpendThreshold <= 10000000 &&
+             isValidCurrency(data.thresholdCurrencyCode) &&
+             isValidCurrency(data.preferredCurrency) &&
+             isValidAvatarAccent(data.avatarAccent) &&
+             data.activeDatasetLabel is string && data.activeDatasetLabel.size() >= 1 && data.activeDatasetLabel.size() <= 60 &&
+             data.onboardingCompleted is bool &&
+             data.seededInitialData is bool;
+    }
+
+    function isValidExpense(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
+             isValidCurrency(data.currencyCode) &&
+             isValidCategory(data.category) &&
+             (!('customCategoryName' in data) || isValidCustomCategory(data.category, data.customCategoryName)) &&
+             (data.category != 'OTHER_CUSTOM' || ('customCategoryName' in data && isValidCustomCategory(data.category, data.customCategoryName))) &&
+             isValidPaymentMode(data.paymentMode) &&
+             data.dateEpochDay is int && data.dateEpochDay >= 0 && data.dateEpochDay <= 100000 &&
+             (!('timeMinutes' in data) || (data.timeMinutes is int && data.timeMinutes >= 0 && data.timeMinutes <= 1439)) &&
+             (!('merchantName' in data) || (data.merchantName is string && data.merchantName.size() <= 100)) &&
+             (!('upiTransactionId' in data) || (data.upiTransactionId is string && data.upiTransactionId.size() <= 64)) &&
+             (!('status' in data) || isValidTransactionStatus(data.status)) &&
+             data.note is string && data.note.size() <= 200 &&
+             (!('receiptId' in data) || (data.receiptId is string && data.receiptId.size() <= 128)) &&
+             (!('receiptFileName' in data) || (data.receiptFileName is string && data.receiptFileName.size() <= 160)) &&
+             data.createdAtMillis is int && data.createdAtMillis >= 0 &&
+             data.sampleEntry is bool;
+    }
+
+    function isValidReceipt(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.expenseId is string && data.expenseId.size() <= 128 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+             isValidMimeType(data.mimeType) &&
+             isValidFileExtension(data.fileExtension) &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 25000000 &&
+             data.uploadDateEpochDay is int && data.uploadDateEpochDay >= 0 && data.uploadDateEpochDay <= 100000 &&
+             data.uploadTimestampMillis is int && data.uploadTimestampMillis >= 0 &&
+             data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+             isValidCurrency(data.currencyCode) &&
+             data.merchantName is string && data.merchantName.size() <= 100 &&
+             data.transactionDetails is string && data.transactionDetails.size() <= 300 &&
+             data.upiTransactionId is string && data.upiTransactionId.size() <= 64 &&
+             data.ocrExtracted is bool &&
+             data.inlineContentBase64 is string && data.inlineContentBase64.size() <= 650000;
+    }
+
+    function isValidParentInvite(data) {
+      return isValidInviteCode(data.inviteCode) &&
+             isValidId(data.studentId) &&
+             data.studentName is string && data.studentName.size() <= 80 &&
+             data.studentEmail is string && data.studentEmail.size() <= 120 &&
+             data.createdAtMillis is int && data.createdAtMillis >= 0 &&
+             data.expiresAtMillis is int && data.expiresAtMillis > data.createdAtMillis &&
+             data.used is bool &&
+             data.usedByParentId is string && data.usedByParentId.size() <= 128;
+    }
+
+    function isValidParentLink(data) {
+      return isValidId(data.studentId) &&
+             data.studentName is string && data.studentName.size() <= 80 &&
+             data.studentEmail is string && data.studentEmail.size() <= 120 &&
+             isValidId(data.parentUid) &&
+             data.parentUid != data.studentId &&
+             data.parentName is string && data.parentName.size() <= 80 &&
+             data.parentEmail is string && data.parentEmail.size() <= 120 &&
+             isValidInviteCode(data.inviteCode) &&
+             data.status == 'ACTIVE' &&
+             data.allowTransactionDetails is bool &&
+             data.alertsEnabled is bool &&
+             data.monthlyLimit is number && data.monthlyLimit >= 0 && data.monthlyLimit <= 100000000 &&
+             isValidCurrency(data.limitCurrencyCode) &&
+             data.categoryLimits is map && data.categoryLimits.size() <= 25 &&
+             data.summaryTotalSpent is number && data.summaryTotalSpent >= 0 &&
+             data.summaryDailySpent is number && data.summaryDailySpent >= 0 &&
+             data.summaryMonthlySpent is number && data.summaryMonthlySpent >= 0 &&
+             data.summaryTransactionCount is int && data.summaryTransactionCount >= 0 &&
+             data.summaryCategoryTotals is map && data.summaryCategoryTotals.size() <= 50 &&
+             data.summaryUpdatedAtMillis is int && data.summaryUpdatedAtMillis >= 0 &&
+             data.activeAlerts is list && data.activeAlerts.size() <= 30;
+    }
+
+    function isValidSharedExpense(data) {
+      return isValidId(data.studentId) &&
+             isValidId(data.parentUid) &&
+             data.parentUid != data.studentId &&
+             data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
+             isValidCurrency(data.currencyCode) &&
+             isValidCategory(data.category) &&
+             isValidCustomCategory(data.category, data.customCategoryName) &&
+             isValidPaymentMode(data.paymentMode) &&
+             data.dateEpochDay is int && data.dateEpochDay >= 0 && data.dateEpochDay <= 100000 &&
+             data.timeMinutes is int && data.timeMinutes >= 0 && data.timeMinutes <= 1439 &&
+             data.merchantName is string && data.merchantName.size() <= 100 &&
+             isValidTransactionStatus(data.status) &&
+             data.note is string && data.note.size() <= 200 &&
+             data.createdAtMillis is int && data.createdAtMillis >= 0;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'collegeName', 'livingArrangement',
+                         'monthlyAllowance', 'allowanceCurrencyCode', 'microSpendThreshold',
+                         'thresholdCurrencyCode', 'preferredCurrency', 'avatarAccent',
+                         'activeDatasetLabel', 'onboardingCompleted', 'seededInitialData',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'collegeName', 'livingArrangement',
+                         'monthlyAllowance', 'allowanceCurrencyCode', 'microSpendThreshold',
+                         'thresholdCurrencyCode', 'preferredCurrency', 'avatarAccent',
+                         'activeDatasetLabel', 'onboardingCompleted', 'seededInitialData',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'collegeName', 'livingArrangement',
+                         'monthlyAllowance', 'allowanceCurrencyCode', 'microSpendThreshold',
+                         'thresholdCurrencyCode', 'preferredCurrency', 'avatarAccent',
+                         'activeDatasetLabel', 'onboardingCompleted', 'seededInitialData',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /expenses/{expenseId} {
+        allow get: if isSignedIn() && isValidId(expenseId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(expenseId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'amount', 'currencyCode', 'category', 'customCategoryName',
+                           'paymentMode', 'dateEpochDay', 'timeMinutes', 'merchantName',
+                           'upiTransactionId', 'status', 'note', 'receiptId', 'receiptFileName',
+                           'createdAtMillis', 'sampleEntry', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'amount', 'currencyCode', 'category', 'customCategoryName',
+                           'paymentMode', 'dateEpochDay', 'timeMinutes', 'merchantName',
+                           'upiTransactionId', 'status', 'note', 'receiptId', 'receiptFileName',
+                           'createdAtMillis', 'sampleEntry', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidExpense(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(expenseId) &&
+                         request.auth.uid == userId &&
+                         isValidExpense(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'amount', 'currencyCode', 'category', 'customCategoryName',
+                           'paymentMode', 'dateEpochDay', 'timeMinutes', 'merchantName',
+                           'upiTransactionId', 'status', 'note', 'receiptId', 'receiptFileName',
+                           'sampleEntry', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(expenseId) && request.auth.uid == userId;
+      }
+
+      match /receipts/{receiptId} {
+        allow get: if isSignedIn() && isValidId(receiptId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(receiptId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'expenseId', 'fileName', 'mimeType', 'fileExtension',
+                           'sizeBytes', 'uploadDateEpochDay', 'uploadTimestampMillis',
+                           'amount', 'currencyCode', 'merchantName', 'transactionDetails',
+                           'upiTransactionId', 'ocrExtracted', 'inlineContentBase64',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'expenseId', 'fileName', 'mimeType', 'fileExtension',
+                           'sizeBytes', 'uploadDateEpochDay', 'uploadTimestampMillis',
+                           'amount', 'currencyCode', 'merchantName', 'transactionDetails',
+                           'upiTransactionId', 'ocrExtracted', 'inlineContentBase64',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidReceipt(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(receiptId) &&
+                         request.auth.uid == userId &&
+                         isValidReceipt(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'expenseId', 'fileName', 'amount', 'currencyCode',
+                           'merchantName', 'transactionDetails', 'upiTransactionId',
+                           'ocrExtracted', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(receiptId) && request.auth.uid == userId;
+      }
+    }
+
+    match /parent_invites/{inviteCode} {
+      // Single-doc lookup by exact unguessable 8-char code; no unfiltered list allowed.
+      allow get: if isSignedIn() && isValidInviteCode(inviteCode);
+      allow list: if isSignedIn() && resource.data.studentId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidInviteCode(inviteCode) &&
+                       incoming().inviteCode == inviteCode &&
+                       incoming().studentId == request.auth.uid &&
+                       incoming().used == false &&
+                       incoming().usedByParentId == '' &&
+                       incoming().keys().hasAll([
+                         'inviteCode', 'studentId', 'studentName', 'studentEmail',
+                         'expiresAtMillis', 'createdAtMillis', 'used', 'usedByParentId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'inviteCode', 'studentId', 'studentName', 'studentEmail',
+                         'expiresAtMillis', 'createdAtMillis', 'used', 'usedByParentId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidParentInvite(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidInviteCode(inviteCode) &&
+                       existing().used == false &&
+                       existing().studentId != request.auth.uid &&
+                       request.time.toMillis() < existing().expiresAtMillis &&
+                       incoming().used == true &&
+                       incoming().usedByParentId == request.auth.uid &&
+                       incoming().studentId == existing().studentId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'used', 'usedByParentId', 'updatedAt'
+                       ]) &&
+                       existsAfter(/databases/$(database)/documents/parent_links/$(existing().studentId));
+
+      allow delete: if isSignedIn() && isValidInviteCode(inviteCode) && existing().studentId == request.auth.uid;
+    }
+
+    match /parent_links/{studentId} {
+      allow get: if isSignedIn() &&
+                    isValidId(studentId) &&
+                    (request.auth.uid == studentId || resource.data.parentUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.studentId == request.auth.uid || resource.data.parentUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(studentId) &&
+                       incoming().studentId == studentId &&
+                       incoming().parentUid == request.auth.uid &&
+                       incoming().parentUid != studentId &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().allowTransactionDetails == false &&
+                       incoming().keys().hasAll([
+                         'studentId', 'studentName', 'studentEmail',
+                         'parentUid', 'parentName', 'parentEmail',
+                         'inviteCode', 'status', 'allowTransactionDetails', 'alertsEnabled',
+                         'monthlyLimit', 'limitCurrencyCode', 'categoryLimits',
+                         'summaryTotalSpent', 'summaryDailySpent', 'summaryMonthlySpent',
+                         'summaryTransactionCount', 'summaryCategoryTotals', 'summaryUpdatedAtMillis',
+                         'activeAlerts', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'studentId', 'studentName', 'studentEmail',
+                         'parentUid', 'parentName', 'parentEmail',
+                         'inviteCode', 'status', 'allowTransactionDetails', 'alertsEnabled',
+                         'monthlyLimit', 'limitCurrencyCode', 'categoryLimits',
+                         'summaryTotalSpent', 'summaryDailySpent', 'summaryMonthlySpent',
+                         'summaryTransactionCount', 'summaryCategoryTotals', 'summaryUpdatedAtMillis',
+                         'activeAlerts', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidParentLink(incoming()) &&
+                       exists(/databases/$(database)/documents/parent_invites/$(incoming().inviteCode)) &&
+                       get(/databases/$(database)/documents/parent_invites/$(incoming().inviteCode)).data.studentId == studentId &&
+                       get(/databases/$(database)/documents/parent_invites/$(incoming().inviteCode)).data.used == false &&
+                       request.time.toMillis() < get(/databases/$(database)/documents/parent_invites/$(incoming().inviteCode)).data.expiresAtMillis;
+
+      allow update: if isSignedIn() &&
+                       isValidId(studentId) &&
+                       isValidParentLink(incoming()) &&
+                       incoming().studentId == existing().studentId &&
+                       incoming().parentUid == existing().parentUid &&
+                       incoming().inviteCode == existing().inviteCode &&
+                       incoming().status == existing().status &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (request.auth.uid == studentId &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'allowTransactionDetails', 'studentName', 'studentEmail',
+                             'summaryTotalSpent', 'summaryDailySpent', 'summaryMonthlySpent',
+                             'summaryTransactionCount', 'summaryCategoryTotals', 'summaryUpdatedAtMillis',
+                             'activeAlerts', 'updatedAt'
+                           ])) ||
+                         (request.auth.uid == existing().parentUid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'monthlyLimit', 'limitCurrencyCode', 'categoryLimits',
+                             'alertsEnabled', 'activeAlerts', 'parentName', 'parentEmail', 'updatedAt'
+                           ]))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(studentId) &&
+                       (request.auth.uid == studentId || existing().parentUid == request.auth.uid);
+
+      match /shared_expenses/{expenseId} {
+        allow get: if isSignedIn() &&
+                      isValidId(studentId) &&
+                      isValidId(expenseId) &&
+                      (
+                        request.auth.uid == studentId ||
+                        (
+                          resource.data.parentUid == request.auth.uid &&
+                          exists(/databases/$(database)/documents/parent_links/$(studentId)) &&
+                          get(/databases/$(database)/documents/parent_links/$(studentId)).data.parentUid == request.auth.uid &&
+                          get(/databases/$(database)/documents/parent_links/$(studentId)).data.allowTransactionDetails == true
+                        )
+                      );
+        allow list: if isSignedIn() &&
+                       (request.auth.uid == studentId || resource.data.parentUid == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(studentId) &&
+                         isValidId(expenseId) &&
+                         request.auth.uid == studentId &&
+                         incoming().studentId == studentId &&
+                         exists(/databases/$(database)/documents/parent_links/$(studentId)) &&
+                         get(/databases/$(database)/documents/parent_links/$(studentId)).data.parentUid == incoming().parentUid &&
+                         get(/databases/$(database)/documents/parent_links/$(studentId)).data.allowTransactionDetails == true &&
+                         incoming().keys().hasAll([
+                           'studentId', 'parentUid', 'amount', 'currencyCode', 'category',
+                           'customCategoryName', 'paymentMode', 'dateEpochDay', 'timeMinutes',
+                           'merchantName', 'status', 'note', 'createdAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'studentId', 'parentUid', 'amount', 'currencyCode', 'category',
+                           'customCategoryName', 'paymentMode', 'dateEpochDay', 'timeMinutes',
+                           'merchantName', 'status', 'note', 'createdAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSharedExpense(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(studentId) &&
+                         isValidId(expenseId) &&
+                         request.auth.uid == studentId &&
+                         isValidSharedExpense(incoming()) &&
+                         incoming().studentId == existing().studentId &&
+                         incoming().parentUid == existing().parentUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'amount', 'currencyCode', 'category', 'customCategoryName',
+                           'paymentMode', 'dateEpochDay', 'timeMinutes', 'merchantName',
+                           'status', 'note', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(studentId) &&
+                         isValidId(expenseId) &&
+                         (request.auth.uid == studentId || existing().parentUid == request.auth.uid);
+      }
+    }
+  }
+}

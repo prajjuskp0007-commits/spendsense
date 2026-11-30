@@ -1,0 +1,420 @@
+{
+  "entities": {
+    "UserProfileDoc": {
+      "title": "UserProfileDoc",
+      "description": "Student user profile, preferences, and awareness thresholds stored at /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Student full name (0..80 characters)."
+        },
+        "collegeName": {
+          "type": "string",
+          "description": "Optional college or university name (0..100 characters)."
+        },
+        "livingArrangement": {
+          "type": "string",
+          "enum": ["HOSTEL_STUDENT", "DAY_SCHOLAR", "PG_SHARED_FLAT"],
+          "description": "Living arrangement / student type."
+        },
+        "monthlyAllowance": {
+          "type": "number",
+          "description": "Optional monthly pocket money / allowance reference (0 if unset)."
+        },
+        "allowanceCurrencyCode": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR"],
+          "description": "Currency code in which monthlyAllowance is stored."
+        },
+        "microSpendThreshold": {
+          "type": "number",
+          "description": "Micro-spend threshold amount (> 0, defaults to 200 INR)."
+        },
+        "thresholdCurrencyCode": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR"],
+          "description": "Currency code in which microSpendThreshold is stored."
+        },
+        "preferredCurrency": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR"],
+          "description": "Active display currency."
+        },
+        "avatarAccent": {
+          "type": "string",
+          "enum": ["CRIMSON", "ROSE", "AMBER", "VIOLET", "CYAN", "EMERALD"],
+          "description": "Selected avatar badge accent color."
+        },
+        "activeDatasetLabel": {
+          "type": "string",
+          "description": "Active log label (Personal Log)."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether the student completed or skipped first-launch onboarding."
+        },
+        "seededInitialData": {
+          "type": "boolean",
+          "description": "Whether initial setup ran (no sample transactions seeded)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "collegeName",
+        "livingArrangement",
+        "monthlyAllowance",
+        "allowanceCurrencyCode",
+        "microSpendThreshold",
+        "thresholdCurrencyCode",
+        "preferredCurrency",
+        "avatarAccent",
+        "activeDatasetLabel",
+        "onboardingCompleted",
+        "seededInitialData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExpenseDoc": {
+      "title": "ExpenseDoc",
+      "description": "Expense and UPI transaction entry stored in /users/{userId}/expenses/{expenseId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Expense amount (> 0)."
+        },
+        "currencyCode": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR"],
+          "description": "Currency code of the recorded expense."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "FOOD_SNACKS",
+            "TRANSPORT",
+            "ACADEMICS_BOOKS",
+            "SUBSCRIPTIONS_DIGITAL",
+            "ENTERTAINMENT",
+            "MISC",
+            "OTHER_CUSTOM"
+          ],
+          "description": "Expense category."
+        },
+        "customCategoryName": {
+          "type": "string",
+          "description": "User-entered category name required when category is OTHER_CUSTOM (0..40 characters)."
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["UPI", "CASH", "CARD", "OTHER"],
+          "description": "Payment method."
+        },
+        "dateEpochDay": {
+          "type": "integer",
+          "description": "Local epoch day of the expense."
+        },
+        "timeMinutes": {
+          "type": "integer",
+          "description": "Local minute of day (0..1439) for transaction time."
+        },
+        "merchantName": {
+          "type": "string",
+          "description": "Merchant or receiver name (0..100 characters)."
+        },
+        "upiTransactionId": {
+          "type": "string",
+          "description": "Optional normalized UPI transaction ID / UTR number (0..64 characters)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SUCCESS", "PENDING", "FAILED"],
+          "description": "Transaction completion status."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional payment note/description (0..200 characters)."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Optional linked ReceiptDoc document ID."
+        },
+        "receiptFileName": {
+          "type": "string",
+          "description": "Denormalized filename of attached receipt."
+        },
+        "createdAtMillis": {
+          "type": "integer",
+          "description": "Client ordering millisecond timestamp."
+        },
+        "sampleEntry": {
+          "type": "boolean",
+          "description": "Legacy flag (always false for real user entries)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "amount",
+        "currencyCode",
+        "category",
+        "customCategoryName",
+        "paymentMode",
+        "dateEpochDay",
+        "timeMinutes",
+        "merchantName",
+        "upiTransactionId",
+        "status",
+        "note",
+        "receiptId",
+        "receiptFileName",
+        "createdAtMillis",
+        "sampleEntry",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReceiptDoc": {
+      "title": "ReceiptDoc",
+      "description": "Bill, invoice, or UPI screenshot receipt metadata and compact inline payload stored in /users/{userId}/receipts/{receiptId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "Optional linked ExpenseDoc ID."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Display filename (1..160 characters)."
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "application/pdf"],
+          "description": "Validated MIME type of the receipt."
+        },
+        "fileExtension": {
+          "type": "string",
+          "enum": ["jpg", "jpeg", "png", "pdf"],
+          "description": "Lowercase file extension."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "Original receipt file size in bytes."
+        },
+        "uploadDateEpochDay": {
+          "type": "integer",
+          "description": "Local epoch day when receipt was uploaded."
+        },
+        "uploadTimestampMillis": {
+          "type": "integer",
+          "description": "Millisecond upload timestamp."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Recorded or OCR-extracted amount (>= 0)."
+        },
+        "currencyCode": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR"],
+          "description": "Currency code of receipt amount."
+        },
+        "merchantName": {
+          "type": "string",
+          "description": "Merchant or receiver name."
+        },
+        "transactionDetails": {
+          "type": "string",
+          "description": "Payment note or transaction details."
+        },
+        "upiTransactionId": {
+          "type": "string",
+          "description": "Optional UPI transaction ID / UTR."
+        },
+        "ocrExtracted": {
+          "type": "boolean",
+          "description": "Whether metadata was extracted via OCR."
+        },
+        "inlineContentBase64": {
+          "type": "string",
+          "description": "Compact Base64-encoded image/PDF payload for cloud persistence across sessions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "expenseId",
+        "fileName",
+        "mimeType",
+        "fileExtension",
+        "sizeBytes",
+        "uploadDateEpochDay",
+        "uploadTimestampMillis",
+        "amount",
+        "currencyCode",
+        "merchantName",
+        "transactionDetails",
+        "upiTransactionId",
+        "ocrExtracted",
+        "inlineContentBase64",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ParentInviteDoc": {
+      "title": "ParentInviteDoc",
+      "description": "Single-use, time-bounded invitation OTP/code generated by a student at /parent_invites/{inviteCode}.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentEmail": { "type": "string" },
+        "expiresAtMillis": { "type": "integer" },
+        "createdAtMillis": { "type": "integer" },
+        "used": { "type": "boolean" },
+        "usedByParentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "inviteCode", "studentId", "studentName", "studentEmail",
+        "expiresAtMillis", "createdAtMillis", "used", "usedByParentId",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ParentLinkDoc": {
+      "title": "ParentLinkDoc",
+      "description": "Active parental monitoring link, limits, alerts, and student summary stored at /parent_links/{studentId}.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentEmail": { "type": "string" },
+        "parentUid": { "type": "string" },
+        "parentName": { "type": "string" },
+        "parentEmail": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE"] },
+        "allowTransactionDetails": { "type": "boolean" },
+        "alertsEnabled": { "type": "boolean" },
+        "monthlyLimit": { "type": "number" },
+        "limitCurrencyCode": { "type": "string", "enum": ["INR", "USD", "EUR"] },
+        "categoryLimits": { "type": "object" },
+        "summaryTotalSpent": { "type": "number" },
+        "summaryDailySpent": { "type": "number" },
+        "summaryMonthlySpent": { "type": "number" },
+        "summaryTransactionCount": { "type": "integer" },
+        "summaryCategoryTotals": { "type": "object" },
+        "summaryUpdatedAtMillis": { "type": "integer" },
+        "activeAlerts": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentId", "studentName", "studentEmail",
+        "parentUid", "parentName", "parentEmail",
+        "inviteCode", "status", "allowTransactionDetails", "alertsEnabled",
+        "monthlyLimit", "limitCurrencyCode", "categoryLimits",
+        "summaryTotalSpent", "summaryDailySpent", "summaryMonthlySpent",
+        "summaryTransactionCount", "summaryCategoryTotals", "summaryUpdatedAtMillis",
+        "activeAlerts", "createdAt", "updatedAt"
+      ]
+    },
+    "SharedExpenseDoc": {
+      "title": "SharedExpenseDoc",
+      "description": "Transaction details mirrored under /parent_links/{studentId}/shared_expenses/{expenseId} only when student enables allowTransactionDetails.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "parentUid": { "type": "string" },
+        "amount": { "type": "number" },
+        "currencyCode": { "type": "string", "enum": ["INR", "USD", "EUR"] },
+        "category": { "type": "string" },
+        "customCategoryName": { "type": "string" },
+        "paymentMode": { "type": "string", "enum": ["UPI", "CASH", "CARD", "OTHER"] },
+        "dateEpochDay": { "type": "integer" },
+        "timeMinutes": { "type": "integer" },
+        "merchantName": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "PENDING", "FAILED"] },
+        "note": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentId", "parentUid", "amount", "currencyCode", "category",
+        "customCategoryName", "paymentMode", "dateEpochDay", "timeMinutes",
+        "merchantName", "status", "note", "createdAtMillis", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfileDoc" },
+      "description": "User profile and preference document scoped to authenticated owner."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseDoc" },
+      "description": "User-owned expense and UPI transaction entries subcollection."
+    },
+    "/users/{userId}/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/ReceiptDoc" },
+      "description": "User-owned bill receipts, invoices, and UPI payment screenshots subcollection."
+    },
+    "/parent_invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/ParentInviteDoc" },
+      "description": "Single-use time-bounded parental control invitation codes."
+    },
+    "/parent_links/{studentId}": {
+      "schema": { "$ref": "#/entities/ParentLinkDoc" },
+      "description": "Active parental monitoring link and spending summaries/limits per student."
+    },
+    "/parent_links/{studentId}/shared_expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/SharedExpenseDoc" },
+      "description": "Student-authorized transaction details readable by linked parent."
+    }
+  }
+}

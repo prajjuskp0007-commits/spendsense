@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">SpendSense</string>
+    <string name="brand_tagline">Student Expense Awareness</string>
+    <string name="nav_overview">Overview</string>
+    <string name="nav_log">Log</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_profile">Profile</string>
+    <string name="fab_add_expense">Log Expense</string>
+    <string name="empty_title">No transactions yet</string>
+    <string name="empty_subtitle">Your transactions will appear here after you add your first expense.</string>
+    <string name="action_add_expense">Add Expense</string>
+    <string name="action_upload_receipt">Upload Receipt</string>
+    <string name="action_clear_reset">Clear / Reset Data</string>
+    <string name="action_export_csv">Export CSV</string>
+    <string name="action_save_csv">Save CSV File</string>
+    <string name="action_share_csv">Share CSV</string>
+    <string name="cd_open_profile">Open student profile</string>
+    <string name="cd_currency_switcher">Switch currency</string>
+    <string name="cd_data_menu">Export and data options</string>
+    <string name="cd_delete_expense">Delete expense</string>
+    <string name="cd_clear_search">Clear search query</string>
+    <string name="cd_pick_date">Select expense date</string>
+</resources>
